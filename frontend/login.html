@@ -1,0 +1,256 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>OpenClaw Office Login</title>
+    <meta name="theme-color" content="#131722">
+    <link rel="manifest" href="/manifest.webmanifest?v={{VERSION_TIMESTAMP}}">
+    <style>
+        @font-face {
+            font-family: 'ArkPixel';
+            src: url('/static/fonts/ark-pixel-12px-proportional-ko.ttf.woff2') format('woff2');
+            font-weight: normal;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'ArkPixel';
+            src: url('/static/fonts/ark-pixel-12px-proportional-zh_cn.ttf.woff2') format('woff2');
+            font-weight: normal;
+            font-style: normal;
+            unicode-range: U+0000-024F;
+        }
+        :root {
+            color-scheme: dark;
+            --bg: #0f172a;
+            --panel: rgba(15, 23, 42, 0.92);
+            --line: rgba(148, 163, 184, 0.24);
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #22c55e;
+            --accent-strong: #16a34a;
+            --danger: #f97316;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            font-family: 'ArkPixel', monospace;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top, rgba(34, 197, 94, 0.18), transparent 30%),
+                linear-gradient(180deg, #111827 0%, #0f172a 100%);
+        }
+        .shell {
+            width: min(100%, 420px);
+            background: var(--panel);
+            border: 2px solid var(--line);
+            box-shadow: 0 24px 80px rgba(15, 23, 42, 0.42);
+            padding: 24px;
+        }
+        .eyebrow {
+            color: var(--accent);
+            font-size: 12px;
+            margin-bottom: 10px;
+            letter-spacing: 0.08em;
+        }
+        h1 {
+            margin: 0 0 10px;
+            font-size: 24px;
+            line-height: 1.3;
+        }
+        p {
+            margin: 0 0 18px;
+            color: var(--muted);
+            line-height: 1.6;
+            font-size: 13px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+        input {
+            width: 100%;
+            border: 1px solid var(--line);
+            background: rgba(15, 23, 42, 0.86);
+            color: var(--text);
+            font: inherit;
+            padding: 14px 12px;
+            outline: none;
+        }
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18);
+        }
+        button {
+            width: 100%;
+            margin-top: 14px;
+            padding: 14px 12px;
+            border: 0;
+            cursor: pointer;
+            font: inherit;
+            color: #052e16;
+            background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+        }
+        button:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 14px;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+        .lang-switch {
+            display: inline-flex;
+            gap: 6px;
+        }
+        .lang-switch button {
+            width: auto;
+            min-width: 52px;
+            margin: 0;
+            padding: 10px 12px;
+            color: var(--text);
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid var(--line);
+        }
+        .lang-switch button.active {
+            border-color: var(--accent);
+            background: rgba(34, 197, 94, 0.18);
+        }
+        #status {
+            min-height: 18px;
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        #status.error { color: #fecaca; }
+        #status.success { color: #bbf7d0; }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <div class="eyebrow" id="eyebrow">PRIVATE PWA</div>
+        <h1 id="title">OpenClaw 오피스에 로그인</h1>
+        <p id="subtitle">관리자 비밀번호로 접속하면 어떤 디바이스에서도 같은 상태 UI를 볼 수 있습니다.</p>
+        <form id="login-form">
+            <label for="password" id="password-label">관리자 비밀번호</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요">
+            <button id="submit" type="submit">로그인</button>
+            <div id="status" aria-live="polite"></div>
+        </form>
+        <div class="row">
+            <span id="hint">Cloudflare Tunnel 링크를 홈 화면에 추가하면 앱처럼 열립니다.</span>
+            <div class="lang-switch">
+                <button type="button" id="lang-ko">KO</button>
+                <button type="button" id="lang-en">EN</button>
+            </div>
+        </div>
+    </main>
+    <script>
+        const STRINGS = {
+            ko: {
+                title: 'OpenClaw 오피스에 로그인',
+                subtitle: '관리자 비밀번호로 접속하면 어떤 디바이스에서도 같은 상태 UI를 볼 수 있습니다.',
+                password: '관리자 비밀번호',
+                placeholder: '비밀번호를 입력하세요',
+                submit: '로그인',
+                hint: 'Cloudflare Tunnel 링크를 홈 화면에 추가하면 앱처럼 열립니다.',
+                loading: '로그인 중입니다...',
+                success: '로그인되었습니다. 앱으로 이동합니다.',
+                invalid: '비밀번호가 올바르지 않습니다.',
+                rateLimited: '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+                missing: '서버에 관리자 비밀번호가 아직 설정되지 않았습니다.',
+                unknown: '로그인에 실패했습니다.'
+            },
+            en: {
+                title: 'Sign in to OpenClaw Office',
+                subtitle: 'Use the admin password to open the same private UI from any device.',
+                password: 'Admin password',
+                placeholder: 'Enter your password',
+                submit: 'Sign in',
+                hint: 'Add the Cloudflare Tunnel link to your home screen for an app-like launch.',
+                loading: 'Signing in...',
+                success: 'Signed in. Opening the app...',
+                invalid: 'Password is incorrect.',
+                rateLimited: 'Too many attempts. Please try again soon.',
+                missing: 'The server admin password is not configured yet.',
+                unknown: 'Sign-in failed.'
+            }
+        };
+        let lang = localStorage.getItem('uiLang') || 'ko';
+        if (!['ko', 'en'].includes(lang)) lang = 'ko';
+        const t = (key) => (STRINGS[lang] && STRINGS[lang][key]) || key;
+        const params = new URLSearchParams(window.location.search);
+        const nextUrl = params.get('next') || '/';
+        const $ = (id) => document.getElementById(id);
+        function applyLang() {
+            $('title').textContent = t('title');
+            $('subtitle').textContent = t('subtitle');
+            $('password-label').textContent = t('password');
+            $('password').placeholder = t('placeholder');
+            $('submit').textContent = t('submit');
+            $('hint').textContent = t('hint');
+            $('lang-ko').classList.toggle('active', lang === 'ko');
+            $('lang-en').classList.toggle('active', lang === 'en');
+            document.documentElement.lang = lang === 'ko' ? 'ko' : 'en';
+            localStorage.setItem('uiLang', lang);
+        }
+        async function checkSession() {
+            const res = await fetch('/auth/session', { cache: 'no-store' });
+            const data = await res.json();
+            if (data && data.authenticated) {
+                window.location.replace(nextUrl);
+            }
+        }
+        $('lang-ko').addEventListener('click', () => { lang = 'ko'; applyLang(); });
+        $('lang-en').addEventListener('click', () => { lang = 'en'; applyLang(); });
+        $('login-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const status = $('status');
+            const submit = $('submit');
+            status.className = '';
+            status.textContent = t('loading');
+            submit.disabled = true;
+            try {
+                const res = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: $('password').value })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.ok) {
+                    status.className = 'success';
+                    status.textContent = t('success');
+                    window.location.replace(nextUrl);
+                    return;
+                }
+                status.className = 'error';
+                if (data.code === 'RATE_LIMITED') status.textContent = t('rateLimited');
+                else if (data.code === 'ADMIN_PASSWORD_NOT_CONFIGURED') status.textContent = t('missing');
+                else if (data.code === 'INVALID_CREDENTIALS') status.textContent = t('invalid');
+                else status.textContent = t('unknown');
+            } catch (error) {
+                status.className = 'error';
+                status.textContent = t('unknown');
+            } finally {
+                submit.disabled = false;
+            }
+        });
+        applyLang();
+        checkSession().catch(() => {});
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>

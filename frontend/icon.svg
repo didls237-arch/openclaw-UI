@@ -1,0 +1,18 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="OpenClaw Office icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111827" />
+      <stop offset="100%" stop-color="#1f2937" />
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg)" />
+  <rect x="40" y="52" width="176" height="132" rx="20" fill="#0f172a" stroke="#22c55e" stroke-width="10" />
+  <rect x="60" y="76" width="136" height="84" rx="10" fill="#1e293b" />
+  <rect x="78" y="94" width="44" height="18" fill="#22c55e" />
+  <rect x="130" y="94" width="48" height="18" fill="#334155" />
+  <rect x="78" y="120" width="100" height="10" fill="#94a3b8" opacity="0.75" />
+  <rect x="78" y="138" width="82" height="10" fill="#64748b" opacity="0.85" />
+  <rect x="96" y="190" width="64" height="14" rx="7" fill="#22c55e" />
+  <path d="M82 196l-16 20" stroke="#22c55e" stroke-width="10" stroke-linecap="round" />
+  <path d="M174 196l16 20" stroke="#22c55e" stroke-width="10" stroke-linecap="round" />
+</svg>

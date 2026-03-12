@@ -1,0 +1,19 @@
+﻿{
+  "name": "OpenClaw Office",
+  "short_name": "OpenClaw",
+  "description": "Private PWA dashboard for the OpenClaw multi-agent office.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#131722",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

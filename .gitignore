@@ -1,0 +1,56 @@
+﻿# Python environment
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
+
+# Runtime state (local only)
+state.json
+agents-state.json
+runtime-config.json
+*.log
+*.out
+*.pid
+*.backup*
+*.original
+cloudflared.pid
+cloudflared.out
+healthcheck.log
+backend.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated / mutable assets (local only)
+assets/bg-history/
+assets/home-favorites/
+frontend/office_bg.png
+frontend/*.bak
+layers/
+desktop-pet/src-tauri/icons/*Logo.png
+
+# Electron local build artifacts
+electron-shell/node_modules/
+electron-shell/release/
+join-keys.json
+
+# Secrets / deployment credentials (never commit)
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+private/
+
