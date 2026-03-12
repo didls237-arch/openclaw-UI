@@ -683,6 +683,14 @@
             padding-bottom: 0;
             filter: brightness(0.97);
         }
+        #control-bar #btn-state-idle.is-selected,
+        #control-bar #btn-state-writing.is-selected,
+        #control-bar #btn-state-syncing.is-selected,
+        #control-bar #btn-state-error.is-selected {
+            background-position: 100% 0;
+            color: #1f2937;
+            filter: brightness(1.06);
+        }
         /* 装修房间按钮使用像素精灵皮肤 */
         #control-bar #btn-open-drawer {
             background-image: url('/static/btn-open-drawer-sprite.png?v={{VERSION_TIMESTAMP}}') !important;
@@ -1690,21 +1698,62 @@
         const TYPEWRITER_DELAY = 50;
         let lastSeenGuestIds = new Set(); // 用于检测新加入的访客，触发欢迎气泡
         let guestWelcomeInitialized = false;
+        const STATE_BUTTON_IDS = {
+            idle: 'btn-state-idle',
+            writing: 'btn-state-writing',
+            researching: 'btn-state-writing',
+            executing: 'btn-state-writing',
+            syncing: 'btn-state-syncing',
+            error: 'btn-state-error'
+        };
+
+        function updateControlStateButtons(activeState = pendingDesiredState || currentState) {
+            const activeButtonId = STATE_BUTTON_IDS[normalizeState(activeState)] || STATE_BUTTON_IDS.idle;
+            ['btn-state-idle', 'btn-state-writing', 'btn-state-syncing', 'btn-state-error'].forEach((buttonId) => {
+                const button = document.getElementById(buttonId);
+                if (!button) return;
+                button.classList.toggle('is-selected', buttonId === activeButtonId);
+            });
+        }
 
         // 状态控制栏函数（用于测试）
-        function setState(state, detail) {
-            fetch('/set_state', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ state, detail })
-            })
-            .then((res) => {
-                if (!res.ok) throw new Error(`set_state failed: ${res.status}`);
-                return fetchStatus();
-            })
-            .catch((e) => {
+        async function setState(state, detail) {
+            const nextState = normalizeState(state);
+            const previousState = currentState;
+            const stateInfo = STATES[nextState] || STATES.idle;
+            const nextLine = '[' + stateInfo.name + '] ' + (detail || stateInfo.name || '...');
+
+            pendingDesiredState = nextState;
+            currentState = nextState;
+            applyVisualState(nextState);
+            updateControlStateButtons(nextState);
+            typewriterTarget = nextLine;
+            typewriterText = '';
+            typewriterIndex = 0;
+
+            try {
+                const res = await fetch('/set_state', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state: nextState, detail })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    if (res.status === 401) throw new Error('로그인이 만료되었습니다. 새로고침 후 다시 로그인해 주세요.');
+                    if (res.status === 429) throw new Error('요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+                    throw new Error(data.msg || `set_state failed: ${res.status}`);
+                }
+                await fetchStatus();
+            } catch (e) {
                 console.error('setState failed', e);
-            });
+                pendingDesiredState = null;
+                currentState = previousState;
+                applyVisualState(previousState);
+                updateControlStateButtons(previousState);
+                typewriterTarget = '상태 변경 실패: ' + ((e && e.message) ? e.message : '잠시 후 다시 시도해 주세요.');
+                typewriterText = '';
+                typewriterIndex = 0;
+            }
         }
 
         function updateAssetAuthUI() {
@@ -4557,6 +4606,8 @@ function toggleBrokerPanel() {
                     syncAnimSprite.setFrame(0);
                 }
             }
+
+            updateControlStateButtons(nextState);
         }
 
         function fetchStatus() {
@@ -4919,6 +4970,9 @@ function toggleBrokerPanel() {
     </script>
 </body>
 </html>
+
+
+
 
 
 

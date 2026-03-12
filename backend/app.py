@@ -371,6 +371,8 @@ def get_office_name_from_identity():
         m = re.search(r"-\s*\*\*Name:\*\*\s*(.+)", content)
         if m:
             name = m.group(1).strip().replace("\r", "").split("\n")[0].strip()
+            name = re.sub(r"\s*\([^)]*\)\s*", " ", name).strip()
+            name = re.sub(r"\s{2,}", " ", name)
             return f"{name}의 오피스" if name else None
     except Exception:
         pass
@@ -2419,6 +2421,7 @@ if __name__ == "__main__":
     print("=" * 50)
 
     app.run(host="0.0.0.0", port=backend_port, debug=False)
+
 
 
 
