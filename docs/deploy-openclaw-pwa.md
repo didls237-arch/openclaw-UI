@@ -73,15 +73,15 @@ sudo tailscale serve status
 - 이 저장소에는 바로 쓸 수 있는 헬퍼 스크립트가 이미 들어 있다.
 
 ```bash
-scripts/push-openclaw-state.sh <bridge_url> <bridge_secret> <agent_id> [display_name] [state_key] [detail]
+scripts/push-openclaw-state.sh <bridge_url> <bridge_secret> <agent_id> [display_name] [state_key] [detail] [model]
 ```
 
 예시:
 
 ```bash
-scripts/push-openclaw-state.sh https://office.example.com "$STAR_OFFICE_BRIDGE_SECRET" mapi "Communicator: Mapi" writing "텔레그램 작업 처리 중"
-scripts/push-openclaw-state.sh https://office.example.com "$STAR_OFFICE_BRIDGE_SECRET" mapi "Communicator: Mapi" syncing "응답 내용 정리 중"
-scripts/push-openclaw-state.sh https://office.example.com "$STAR_OFFICE_BRIDGE_SECRET" mapi "Communicator: Mapi" idle "대기 중입니다"
+scripts/push-openclaw-state.sh https://office.example.com "$STAR_OFFICE_BRIDGE_SECRET" mapi "Mapi" writing "텔레그램 작업 처리 중" "GPT-5.4"
+scripts/push-openclaw-state.sh https://office.example.com "$STAR_OFFICE_BRIDGE_SECRET" mapi "Mapi" syncing "응답 내용 정리 중" "GPT-5.4"
+scripts/push-openclaw-state.sh https://office.example.com "$STAR_OFFICE_BRIDGE_SECRET" mapi "Mapi" idle "대기 중입니다" "GPT-5.4"
 ```
 
 - OpenClaw 쪽 훅 권장 흐름:
@@ -91,3 +91,4 @@ scripts/push-openclaw-state.sh https://office.example.com "$STAR_OFFICE_BRIDGE_S
   - 예외 발생: `error`
   - 작업 종료: `idle`
 - 현재 워크스페이스에는 OpenClaw 본체 저장소가 없어서, 실제 Telegram 훅 코드는 거기서 연결해야 한다.
+- 아직 첫 푸시가 오지 않은 에이전트도 목록에 미리 보이게 하려면 `agents-state.sample.json` 구조를 참고해 `agents-state.json`을 시드해 둘 수 있다.

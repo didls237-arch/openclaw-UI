@@ -999,6 +999,10 @@ def state_to_area(state):
 def _sanitize_agent_name(raw_name: str, fallback: str) -> str:
     cleaned = re.sub(r"\s+", " ", sanitize_content((raw_name or "").strip()))
     return (cleaned or fallback or "Agent")[:40]
+def _sanitize_agent_model(raw_model: str, fallback: str = "") -> str:
+    cleaned = re.sub(r"\s+", " ", sanitize_content((raw_model or "").strip()))
+    return (cleaned or fallback or "")[:40]
+
 
 
 def _normalize_timestamp(value: str | None) -> str:
@@ -1401,6 +1405,7 @@ def agent_push():
         state = (data.get("state") or "").strip()
         detail = (data.get("detail") or "").strip()
         name = (data.get("name") or "").strip()
+        model = _sanitize_agent_model((data.get("model") or data.get("agentModel") or data.get("agent_model") or ""), "")
 
         if not agent_id or not join_key or not state:
             return jsonify({"ok": False, "msg": "agentId가 필요합니다./joinKey/state"}), 400
@@ -1446,6 +1451,8 @@ def agent_push():
         target["detail"] = detail
         if name:
             target["name"] = name
+        if model:
+            target["model"] = model
         target["updated_at"] = datetime.now().isoformat()
         target["area"] = state_to_area(state)
         target["source"] = "remote-openclaw"
@@ -1471,6 +1478,7 @@ def openclaw_agent_state():
 
         agent_id = re.sub(r"[^a-zA-Z0-9._:-]", "-", raw_agent_id)[:80]
         display_name = _sanitize_agent_name(str(data.get("display_name") or data.get("displayName") or ""), agent_id)
+        model_name = _sanitize_agent_model(str(data.get("model") or data.get("agent_model") or data.get("agentModel") or ""), "")
         state_key = normalize_agent_state(data.get("state_key") or data.get("state") or "idle")
         detail = sanitize_content(str(data.get("detail") or STATE_LABELS_KO.get(state_key, "대기 중") or "").strip())[:280]
         updated_at = _normalize_timestamp(str(data.get("updated_at") or data.get("updatedAt") or ""))
@@ -1492,6 +1500,7 @@ def openclaw_agent_state():
                 agents.insert(0, {
                     "agentId": agent_id,
                     "name": display_name,
+                    "model": model_name,
                     "isMain": True,
                     "state": state_key,
                     "detail": detail,
@@ -1507,6 +1516,7 @@ def openclaw_agent_state():
                 main_agent.update({
                     "agentId": agent_id,
                     "name": display_name,
+                    "model": model_name or main_agent.get("model", ""),
                     "state": state_key,
                     "detail": detail,
                     "updated_at": updated_at,
@@ -1528,6 +1538,7 @@ def openclaw_agent_state():
         payload = {
             "agentId": agent_id,
             "name": display_name,
+            "model": model_name or (target.get("model") if target else ""),
             "isMain": False,
             "state": state_key,
             "detail": detail,

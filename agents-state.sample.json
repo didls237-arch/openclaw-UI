@@ -1,0 +1,32 @@
+﻿[
+  {
+    "agentId": "mapi",
+    "name": "Mapi",
+    "model": "GPT-5.4",
+    "isMain": true,
+    "state": "writing",
+    "detail": "텔레그램 작업 처리 중",
+    "updated_at": "2026-03-12T12:00:00",
+    "area": "writing",
+    "source": "seed",
+    "joinKey": "__openclaw_internal__",
+    "authStatus": "approved",
+    "authExpiresAt": null,
+    "lastPushAt": "2026-03-12T12:00:00"
+  },
+  {
+    "agentId": "alio",
+    "name": "알리오",
+    "model": "Gemini-3-flash",
+    "isMain": false,
+    "state": "idle",
+    "detail": "새 작업 대기 중",
+    "updated_at": "2026-03-12T12:00:00",
+    "area": "breakroom",
+    "source": "seed",
+    "joinKey": "seed-alio",
+    "authStatus": "approved",
+    "authExpiresAt": null,
+    "lastPushAt": "2026-03-12T12:00:00"
+  }
+]

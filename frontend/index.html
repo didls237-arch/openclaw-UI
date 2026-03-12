@@ -1157,11 +1157,11 @@
     <div id="bottom-panels">
         <!-- Memo 面板 -->
         <div id="memo-panel">
-            <div id="memo-title">어제의 메모</div>
+            <div id="memo-title">오늘 할 일</div>
             <div id="memo-date"></div>
             <div class="memo-decoration">─ ─ ─ ─ ─</div>
             <div id="memo-content">
-                <div id="memo-placeholder">불러오는 중...</div>
+                <div id="memo-placeholder">실시간 작업을 불러오는 중...</div>
             </div>
             <div class="memo-decoration">─ ─ ─ ─ ─</div>
         </div>
@@ -1325,7 +1325,7 @@
                 assetHintNotInScene: 'This object is not detected in current scene; you can still replace file (effective after refresh)',
                 assetHintDefault: 'Generic asset: keep source size, alpha channel, and visual anchor to avoid drift/distortion',
                 showCoords: 'Show Coords', hideCoords: 'Hide Coords', moveView: 'Pan View', lockView: 'Lock View',
-                memoTitle: 'YESTERDAY NOTES', guestTitle: 'VISITOR LIST', officeTitle: 'Haixin Lobster Office',
+                memoTitle: "TODAY'S TASKS", guestTitle: 'AGENT ROSTER', officeTitle: 'Haixin Lobster Office',
                 loadingOffice: 'Loading Star’s pixel office...'
             },
         };
@@ -1355,7 +1355,7 @@
             assetHintNotInScene: '현재 장면에 보이지 않는 에셋이어도 파일 교체는 가능합니다. 새로고침 후 반영됩니다.',
             assetHintDefault: '공용 에셋은 원본 크기, 투명도, 기준점을 유지하면 배치가 덜 틀어집니다.',
             showCoords: '좌표 보기', hideCoords: '좌표 숨기기', moveView: '시야 이동', lockView: '시야 고정',
-            memoTitle: '어제의 메모', guestTitle: '에이전트 목록', officeTitle: 'OpenClaw 오피스',
+            memoTitle: '오늘 할 일', guestTitle: '에이전트 목록', officeTitle: 'OpenClaw 오피스',
             loadingOffice: 'OpenClaw 오피스를 불러오는 중입니다...'
         };
         function t(key) { return (I18N[uiLang] && I18N[uiLang][key]) || key; }
@@ -1525,25 +1525,74 @@
         let loadedAssets = 0;
         let loadingProgressBar, loadingProgressContainer, loadingOverlay, loadingText;
 
+        function escapeHtml(text) {
+            return String(text || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function isActiveAgentState(state) {
+            return ['writing', 'researching', 'executing', 'syncing'].includes(normalizeState(state));
+        }
+
+        function getMainAgentSnapshot() {
+            const mainFromAgents = Array.isArray(guestAgents) ? guestAgents.find((agent) => agent && agent.isMain) : null;
+            const officeName = (latestMainStatus.officeName || window.officeNameFromServer || '').replace(/의 오피스$/, '').trim();
+            if (mainFromAgents) {
+                return {
+                    ...mainFromAgents,
+                    name: mainFromAgents.name || officeName || 'OpenClaw',
+                    state: latestMainStatus.state || mainFromAgents.state || 'idle',
+                    detail: latestMainStatus.detail || mainFromAgents.detail || '대기 중입니다.',
+                    updated_at: latestMainStatus.updated_at || mainFromAgents.updated_at || '',
+                };
+            }
+            return {
+                agentId: 'main',
+                name: officeName || 'OpenClaw',
+                model: '',
+                isMain: true,
+                state: latestMainStatus.state || 'idle',
+                detail: latestMainStatus.detail || '대기 중입니다.',
+                updated_at: latestMainStatus.updated_at || '',
+                authStatus: 'approved',
+            };
+        }
+
+        function getAgentDisplayLabel(agent) {
+            const name = (agent && agent.name) ? agent.name : '이름 없는 에이전트';
+            const model = (agent && agent.model) ? agent.model : '';
+            const indicator = (agent && isActiveAgentState(agent.state) && (agent.authStatus || 'approved') === 'approved') ? '🟢' : '🔴';
+            return model ? `${name} / ${model} (${indicator})` : `${name} (${indicator})`;
+        }
+
         // Memo 相关函数
-        async function loadMemo() {
+        function loadMemo() {
             const memoDate = document.getElementById('memo-date');
             const memoContent = document.getElementById('memo-content');
-            
-            try {
-                const response = await fetch('/yesterday-memo?t=' + Date.now(), { cache: 'no-store' });
-                const data = await response.json();
-                
-                if (data.success && data.memo) {
-                    memoDate.textContent = data.date || '';
-                    memoContent.innerHTML = data.memo.replace(/\n/g, '<br>');
-                } else {
-                    memoContent.innerHTML = '<div id="memo-placeholder">어제 메모가 없습니다.</div>';
-                }
-            } catch (e) {
-                console.error('加载 memo 失败:', e);
-                memoContent.innerHTML = '<div id="memo-placeholder">불러오기에 실패했습니다.</div>';
+            if (!memoDate || !memoContent) return;
+
+            const mainAgent = getMainAgentSnapshot();
+            const agentsForTasks = [mainAgent, ...(guestAgents || []).filter((agent) => agent && !agent.isMain)];
+            const withDetail = agentsForTasks.filter((agent) => String(agent.detail || '').trim());
+            const activeTasks = withDetail.filter((agent) => isActiveAgentState(agent.state));
+            const displayTasks = (activeTasks.length > 0 ? activeTasks : withDetail).slice(0, 8);
+
+            memoDate.textContent = displayTasks.length > 0 ? '실시간 작업 동기화' : '현재 배정된 작업이 없습니다';
+
+            if (displayTasks.length === 0) {
+                memoContent.innerHTML = '<div id=\"memo-placeholder\">표시할 작업이 없습니다.</div>';
+                return;
             }
+
+            memoContent.innerHTML = displayTasks.map((agent) => {
+                const heading = escapeHtml(getAgentDisplayLabel(agent));
+                const detail = escapeHtml(String(agent.detail || '').trim() || '대기 중입니다.');
+                return `<div><strong>${heading}</strong><br>${detail}</div>`;
+            }).join('<br><br>');
         }
 
         // 更新加载进度
@@ -1681,6 +1730,7 @@
         let coordsOverlay, coordsDisplay, coordsToggle;
         let showCoords = false;
         let guestAgents = [];
+        let latestMainStatus = { state: 'idle', detail: '대기 중입니다.', updated_at: '', officeName: '' };
         let guestSprites = {}; // agentId -> {sprite, nameText}
         let guestBubbles = {}; // agentId -> bubble container
         const GUEST_AVATARS = ['guest_role_1','guest_role_2','guest_role_3','guest_role_4','guest_role_5','guest_role_6'];
@@ -3362,49 +3412,39 @@ function toggleBrokerPanel() {
             return [...realVisitors, ...demoVisitors];
         }
 
+        function getAgentListEntries() {
+            const mainAgent = getMainAgentSnapshot();
+            const roster = [mainAgent, ...(guestAgents || []).filter((agent) => agent && !agent.isMain)];
+            return roster.filter(Boolean);
+        }
+
         function renderGuestAgentList() {
             const list = document.getElementById('guest-agent-list');
             if (!list) return;
 
-            const visitors = getMergedVisitors();
+            const visitors = getAgentListEntries();
             if (visitors.length === 0) {
-                list.innerHTML = '<div style="color:#9ca3af;font-size:12px;text-align:center;padding:20px 0;">표시할 에이전트가 없습니다</div>';
+                list.innerHTML = '<div style=\"color:#9ca3af;font-size:12px;text-align:center;padding:20px 0;\">표시할 에이전트가 없습니다</div>';
                 return;
             }
 
+            const stateMap = {
+                idle: '대기 중',
+                writing: '작업 중',
+                researching: '조사 중',
+                executing: '실행 중',
+                syncing: '동기화 중',
+                error: '오류 대응 중'
+            };
+
             list.innerHTML = visitors.map(agent => {
-                const name = agent.name || '이름 없는 에이전트';
-                const authStatus = agent.authStatus || 'pending';
-                const state = agent.state || 'idle';
-                const statusMap = {
-                    approved: '승인됨',
-                    pending: '승인 대기',
-                    rejected: '거절됨',
-                    offline: '오프라인'
-                };
-                const stateMap = {
-                    idle: '대기',
-                    writing: '작업',
-                    researching: '탐색',
-                    executing: '실행',
-                    syncing: '동기화',
-                    error: '오류'
-                };
-
-                const statusText = statusMap[authStatus] || authStatus;
-                const stateText = stateMap[state] || state;
-                const subtitle = `${statusText} · ${stateText}`;
-
-                const pendingActions = `<button onclick="alert('交换 skill 功能开发中')">交换skill</button><button class="leave-btn" onclick="leaveGuestAgent('${agent.agentId}','${name}')">离开房间</button>`;
-
+                const label = escapeHtml(getAgentDisplayLabel(agent));
+                const detail = escapeHtml(String(agent.detail || '').trim() || (stateMap[agent.state || 'idle'] || '대기 중'));
                 return `
-                  <div class="guest-agent-item" data-name="${name}">
+                  <div class="guest-agent-item" data-name="${escapeHtml(agent.name || agent.agentId || 'agent')}">
                     <div>
-                      <div class="guest-agent-name">${name}</div>
-                      <div style="font-size:11px;color:#cbd5e1;">${subtitle}</div>
-                    </div>
-                    <div class="guest-agent-buttons">
-                      ${pendingActions}
+                      <div class="guest-agent-name">${label}</div>
+                      <div style="font-size:11px;color:#cbd5e1;">${detail}</div>
                     </div>
                   </div>
                 `;
@@ -3835,6 +3875,7 @@ function toggleBrokerPanel() {
 
                     renderGuestAgentList();
                     renderGuestAgentsInScene();
+                    loadMemo();
                 })
                 .catch(error => {
                     console.error('拉取访客列表失败:', error);
@@ -3842,6 +3883,7 @@ function toggleBrokerPanel() {
                     if (DEMO_MODE) {
                         renderGuestAgentList();
                         renderGuestAgentsInScene();
+                        loadMemo();
                     }
                 });
         }
@@ -4617,10 +4659,14 @@ function toggleBrokerPanel() {
                     try {
                         if (data.officeName) {
                             window.officeNameFromServer = data.officeName;
+                            latestMainStatus.officeName = data.officeName;
                             if (window.officePlaqueText && window.officePlaqueText.setText) {
                                 window.officePlaqueText.setText(data.officeName);
                             }
                         }
+                        latestMainStatus.state = normalizeState(data.state || latestMainStatus.state || 'idle');
+                        latestMainStatus.detail = String(data.detail || latestMainStatus.detail || '대기 중입니다.');
+                        latestMainStatus.updated_at = data.updated_at || data.updatedAt || latestMainStatus.updated_at || '';
                         const nextState = normalizeState(data.state);
                         const stateInfo = STATES[nextState] || STATES.idle;
                         // If we're mid-transition, don't restart the path every poll
@@ -4632,6 +4678,7 @@ function toggleBrokerPanel() {
                             currentState = nextState;
                         }
                         applyVisualState(nextState);
+                        loadMemo();
 
                         if (changed) {
                             typewriterTarget = nextLine;
